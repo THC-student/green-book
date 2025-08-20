@@ -1,0 +1,65 @@
+import { View, Text, SafeAreaView, TextInput, Pressable,Alert } from "react-native";
+import React, { useState } from "react";
+import { Link, router } from "expo-router";
+import { login } from '@/lib/appwrite'
+import { useGlobalContext } from '@/context/GlobalContext'
+const sign_in = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  //刷新用户状态
+  const {refreshUser}=useGlobalContext()
+  const handleSingIn = async () => {
+    try {
+      setLoading(true);
+      await login(email, password);
+      setLoading(false);
+      router.push("/");
+      refreshUser()
+       Alert.alert("登录成功");
+    } catch (error) {
+      console.log(error);
+      Alert.alert("登录失败", "请检查邮箱和密码");
+      setLoading(false);
+    }
+  };
+  return (
+    <SafeAreaView className="flex-1 bg-myBackGround">
+      <View className="flex-1 flex-col mx-2">
+        <Text className="text-2xl font-bold text-myGreen text-center mt-20">
+          登录
+        </Text>
+        <TextInput
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          className="border border-myGreen rounded-md p-2 mt-6 h-12"
+        />
+
+        <TextInput
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          className="border border-myGreen rounded-md p-2 mt-6 h-12"
+          secureTextEntry={true}
+        />
+        <Pressable 
+        className="bg-myGreen rounded-md p-2 mt-6 h-12 flex items-center justify-center"
+        onPress={handleSingIn}
+        >
+          <Text className="text-white text-center font-semibold text-lg">
+            {loading ? "登录中..." : "登录"}
+          </Text>
+        </Pressable>
+        <View className="flex-row justify-center mt-4">
+          <Text className="">没有账号？ </Text>
+          <Link href="/sign_up" className="text-myGreen">
+            注册
+          </Link>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+export default sign_in;
