@@ -37,20 +37,7 @@ export default function Profile() {
   const [likedPosts, setLikedPosts] = useState([]); // 赞过内容数组
 
 
-async function requestLocationPermission() {
-  try {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') {
-      console.log('定位权限被拒绝');
-      return;
-    }
-    console.log('定位权限已获取');
-    const location = await Location.getCurrentPositionAsync({}); // 获取位置
-    console.log('当前位置：', location);
-  } catch (error) {
-    console.error('获取位置失败：', error); // 捕获并打印错误信息
-  }
-}
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -300,12 +287,6 @@ const renderCollectionItem = ({ item }) => (
               >
                 <Text className="text-gray-600">赞过</Text>
               </Pressable>
-                <Pressable
-                onPress={() => requestLocationPermission("获取定位")}
-                className={`px-4 py-2 ${selectedTab === "赞过" ? "border-b-2 border-red-500" : ""}`}
-              >
-                <Text className="text-gray-600">获取定位</Text>
-              </Pressable>
             </View>
 
             {/* 内容区域 */}
@@ -318,6 +299,7 @@ const renderCollectionItem = ({ item }) => (
                   keyExtractor={(item) => item.$id}
                   numColumns={2} // 明确指定列数为2
                   contentContainerStyle={styles.listContainer}
+                  key={`${selectedTab}-${posts.length}-${Date.now()}`}
                 />
               ) : selectedTab === "笔记" && posts.length === 0 ? (
                 <Text className="text-gray-700 text-center mt-20">暂无笔记内容</Text>
@@ -327,8 +309,9 @@ const renderCollectionItem = ({ item }) => (
                     data={collectionPosts}
                     renderItem={(item) => renderCollectionItem(item, false)}
                     keyExtractor={(item) => item.$id}
-                    numColumns={2} // 明确指定列数为2
+                    numColumns={1} // 明确指定列数为2
                     contentContainerStyle={styles.listContainer}
+                    key={`${selectedTab}-${posts.length}-${Date.now()}`}
                   />
                 ) : (
                   <Text className="text-gray-700 text-center mt-20">暂无收藏内容</Text>
@@ -339,8 +322,9 @@ const renderCollectionItem = ({ item }) => (
                     data={likedPosts}
                     renderItem={(item) => renderCollectionItem(item, true)}
                     keyExtractor={(item) => item.$id}
-                    numColumns={2} // 明确指定列数为2
+                    numColumns={1} // 明确指定列数为2
                     contentContainerStyle={styles.listContainer}
+                    key={`${selectedTab}-${posts.length}-${Date.now()}`}
                   />
                 ) : (
                   <Text className="text-gray-700 text-center mt-20">暂无赞过内容</Text>

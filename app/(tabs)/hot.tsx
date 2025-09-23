@@ -18,7 +18,7 @@ type Post = {
   score:number
 };
 
-const Hot = () => {
+const hot = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
  
@@ -160,4 +160,4 @@ useEffect(() => {
   );
 };
 
-export default Hot;
+export default hot;

@@ -5,7 +5,6 @@ import index_all from './index_all';
 import index_follow from './index_follow';
 import Index_all from './index_all';
 import Index_follow from './index_follow';
-import Hot from './hot';
 import Message from './message';
 const Tab = createMaterialTopTabNavigator();
 
