@@ -1,7 +1,7 @@
 import { View, Text, FlatList, TouchableOpacity, Image, TextInput, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState, useCallback , useRef} from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { useGlobalContext } from "@/context/GlobalContext";
 import {
@@ -11,6 +11,12 @@ import {
   createMessage,
   updateLastMessageAndTime,
 } from "@/lib/appwrite";
+import {
+  connectWebSocket,
+  setOnMessageReceived,
+  sendMessage,
+  disconnectWebSocket,
+} from "./WebSocketService";
 
 const chat_info = () => {
   const { session_id } = useLocalSearchParams();
@@ -21,7 +27,7 @@ const chat_info = () => {
   const [user2, setUser2] = useState(null);
   const [messages, setMessages] = useState([]);
   const [messageInput, setMessageInput] = useState("");
-  const flatListRef = useRef(null); // FlatList 的 Ref
+  const flatListRef = useRef(null);
 
   const debounce = (func, delay) => {
     let timeoutId;
@@ -50,11 +56,26 @@ const chat_info = () => {
     }
   };
 
-  const handleSendMessage = useCallback(
-    debounce(async () => {
-      if (!oppositeUser) return;
+const handleSendMessage = useCallback(
+  debounce(async () => {
+    if (!oppositeUser) return;
 
-      console.log("发送消息：", messageInput);
+    // 生成临时唯一 ID（时间戳 + 随机数）
+    const tempId = Date.now() + Math.floor(Math.random() * 1000);
+    
+    const messageData = {
+      id: tempId, // 添加临时 ID（用于前端渲染 key）
+      from_user_id: user?.userId,
+      to_user_id: oppositeUser.user_id,
+      content: messageInput,
+      session_id,
+    };
+
+    // 发送消息到 WebSocket
+    sendMessage(messageData);
+
+    // 数据库逻辑（保持不变）
+    try {
       await createMessage(
         user?.userId,
         oppositeUser.user_id,
@@ -66,14 +87,48 @@ const chat_info = () => {
       setMessages(updatedMessages);
       setMessageInput("");
       Alert.alert("发送消息成功");
+    } catch (error) {
+      console.error("Error sending message to database:", error);
+    }
 
-      flatListRef.current?.scrollToEnd({ animated: true });
-    }, 300),
-    [messageInput, oppositeUser]
-  );
+    flatListRef.current?.scrollToEnd({ animated: true });
+  }, 300),
+  [messageInput, oppositeUser]
+);
 
   useEffect(() => {
     getData();
+
+    // 连接 WebSocket，这里的 URL 替换为实际的 WebSocket 服务地址
+    const webSocketUrl = "ws://192.168.3.3:4000";
+    connectWebSocket(
+      webSocketUrl,
+      () => {
+        console.log("WebSocket connected for chat");
+        // 可发送连接成功后的标识等信息
+        sendMessage({ type: "chat_connect", session_id });
+      },
+      (error) => {
+        console.error("WebSocket error in chat:", error);
+      },
+      () => {
+        console.log("WebSocket closed in chat");
+      }
+    );
+
+    // 设置消息接收回调
+    setOnMessageReceived((message) => {
+      // 处理接收到的消息，判断是否是当前会话的消息
+      if (message.session_id === session_id) {
+        setMessages((prevMessages) => [...prevMessages, message]);
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }
+    });
+
+    // 组件卸载时断开连接
+    return () => {
+      disconnectWebSocket();
+    };
   }, []);
 
   const getOppositeUser = () => {
@@ -127,13 +182,13 @@ const chat_info = () => {
       <FlatList
         ref={flatListRef}
         data={messages}
-        keyExtractor={(item) => item.$id}
+         keyExtractor={(item) => item.id?.toString() || item.$id || Math.random().toString()}
         renderItem={({ item }) => {
           const isOwnMessage = item.from_user_id === user?.userId;
 
           return (
             <View
-              key={item.$id}
+              key={item.$id || item.id}
               style={{
                 flexDirection: isOwnMessage ? "row-reverse" : "row",
                 justifyContent: isOwnMessage ? "" : "flex-start",
